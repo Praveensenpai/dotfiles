@@ -45,14 +45,20 @@ fn get_system_tasks() -> Vec<Task> {
         ),
         dt(
             "setup_poweroff_hibernation",
-            "Hibernate on Shutdown & Low Battery",
-            "Configures system to hibernate instead of direct poweroff on low battery and shutdown",
+            "Hibernate on Lid (15m), Battery & Shutdown",
+            "Configures 15-minute suspend-then-hibernate on lid close, critical battery (5%), and shutdown aliases",
             true,
         ),
         dt(
             "setup_battery_charge_limit",
             "Battery Charge Limiter (80%)",
             "Installs polkit helper, systemd service, and power panel plugin with charge limit slider",
+            true,
+        ),
+        dt(
+            "setup_audio_mute_guard",
+            "Audio Mute Guard & Unplug Auto-Mute",
+            "Preserves mute on volume keys and auto-mutes speakers on headphone disconnect",
             true,
         ),
     ]

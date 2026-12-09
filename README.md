@@ -32,6 +32,7 @@ dotfiles/
 ├── RULES.md                            # Hard rules (max lines, complexity, zero-unwrap)
 ├── remote-install.sh                   # The one-liner magic script (fetches Rust binary) 🪄
 ├── assets/
+│   ├── audio/                          # Mute-preserving volume script & WirePlumber unplug auto-mute
 │   ├── power-plugin/                   # Power panel plugin with charge limiter & polkit policy
 │   └── system-resources/              # Quickshell CPU & RAM resources monitor plugin
 ├── src/
@@ -51,6 +52,7 @@ dotfiles/
 │   │   ├── maint_tasks.rs              # 1 system maintenance task
 │   │   ├── exec_core.rs                # Core native Rust installers
 │   │   ├── exec_desktop.rs             # Desktop & window manager installers
+│   │   ├── exec_audio.rs               # Mute-preserving volume guard & unplug auto-mute
 │   │   ├── exec_battery.rs             # Battery limiter, polkit policy & systemd service
 │   │   ├── exec_shell_bar.rs           # Quickshell bar & widgets configuration
 │   │   ├── exec_rice.rs                # Aesthetic & theming installers
@@ -152,8 +154,9 @@ All 48 tasks are written in 100% native Rust logic with automated logging to `in
 | `set_hyprland_monitor_scale` | Desktop | Configures Hyprland monitor resolution and scale (1.5 HiDPI). |
 | `setup_japanese_ime` | Desktop | Configures Fcitx5/Mozc and deploys the Japanese IME toggle widget with status popover. |
 | `setup_omarchy_refined_menu` | Desktop | Deploys the refined Quickshell menu plugin with app-priority search. |
-| `setup_poweroff_hibernation` | Desktop | Configures automatic hibernation on low battery (5%) and shutdown. |
+| `setup_poweroff_hibernation` | Desktop | Configures 15-minute `suspend-then-hibernate` on lid close, low-battery (5%) hibernation, and shutdown aliases. |
 | `setup_battery_charge_limit` | Desktop | Installs polkit helper, systemd boot service & Quickshell power panel with charge limit slider (60–100%). |
+| `setup_audio_mute_guard` | Desktop | Preserves mute on volume keys, dims bar audio icon when muted, and auto-mutes speakers on unplug. |
 | `install_wallpapers` | Rice | Deploys custom wallpapers to active Omarchy theme directory. |
 | `setup_starship` | Rice | Configures Starship prompt with Nerd Font symbols & language modules. |
 | `setup_blesh` | Core | Installs `ble.sh` nightly and enables Bash live syntax highlighting & auto-suggestions. |

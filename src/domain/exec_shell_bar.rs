@@ -71,6 +71,12 @@ fn patch_bar_qml_files(config_dir: &Path) -> Result<()> {
     let user = user_name();
     let plugins_dir = config_dir.join("plugins");
 
+    patch_clock_qml(&plugins_dir, &user)?;
+    patch_audio_qml(&plugins_dir, &user)?;
+    Ok(())
+}
+
+fn patch_clock_qml(plugins_dir: &Path, user: &str) -> Result<()> {
     let clock_qml = plugins_dir.join(format!("{user}.clock/BarWidget.qml"));
     let jp_formatter = r#"  function formatted(date) {
     if (!vertical) {
@@ -86,9 +92,31 @@ fn patch_bar_qml_files(config_dir: &Path) -> Result<()> {
         let content = std::fs::read_to_string(&clock_qml)?;
         if !content.contains("weekdays") {
             let updated = content.replace("function formatted(date) {", jp_formatter);
-            let _ = std::fs::write(&clock_qml, updated);
+            std::fs::write(&clock_qml, updated)?;
         }
     }
+    Ok(())
+}
+
+/// Dims the bar audio icon when output is muted.
+pub fn patch_audio_qml(plugins_dir: &Path, user: &str) -> Result<()> {
+    let audio_qml = plugins_dir.join(format!("{user}.audio/Panel.qml"));
+    if !audio_qml.exists() {
+        return Ok(());
+    }
+
+    let content = std::fs::read_to_string(&audio_qml)?;
+    if content.contains("dimmed: root.outputMuted") {
+        return Ok(());
+    }
+
+    let target = "  BarIconButton {\n    id: button\n    anchors.fill: parent\n    bar: root.bar\n    text: root.outputIcon()";
+    if content.contains(target) {
+        let replacement = format!("{target}\n    dimmed: root.outputMuted");
+        let updated = content.replace(target, &replacement);
+        std::fs::write(&audio_qml, updated)?;
+    }
+
     Ok(())
 }
 
@@ -318,5 +346,28 @@ mod tests {
         });
 
         assert!(!partition_center_layout(&mut sample, "paisen"));
+    }
+
+    #[test]
+    fn patch_audio_qml_adds_dimmed_once() -> Result<()> {
+        let dir = fs_util::test_dir("audio-qml-patch");
+        let plugin_dir = dir.join("paisen.audio");
+        std::fs::create_dir_all(&plugin_dir)?;
+        let qml_path = plugin_dir.join("Panel.qml");
+        std::fs::write(
+            &qml_path,
+            "  BarIconButton {\n    id: button\n    anchors.fill: parent\n    bar: root.bar\n    text: root.outputIcon()\n    onPressed: function(b) {}\n  }\n",
+        )?;
+
+        patch_audio_qml(&dir, "paisen")?;
+        let once = std::fs::read_to_string(&qml_path)?;
+        assert_eq!(once.matches("dimmed: root.outputMuted").count(), 1);
+
+        patch_audio_qml(&dir, "paisen")?;
+        let twice = std::fs::read_to_string(&qml_path)?;
+        assert_eq!(twice.matches("dimmed: root.outputMuted").count(), 1);
+
+        let _ = std::fs::remove_dir_all(&dir);
+        Ok(())
     }
 }

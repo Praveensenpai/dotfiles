@@ -72,12 +72,21 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn get_tasks () -> Vec < Task >
   ```
 
-### `src/domain/desktop_tasks.rs` (Role: domain, Lines: 106)
+### `src/domain/desktop_tasks.rs` (Role: domain, Lines: 112)
 - **Responsibility**: Core domain logic in src/domain/desktop_tasks.rs
 - **Imports**: use crate :: domain :: task :: { Task , TaskCategory } 
 - **Public Functions & Signatures**:
   ```rust
   fn get_tasks () -> Vec < Task >
+  ```
+
+### `src/domain/exec_audio.rs` (Role: domain, Lines: 100)
+- **Responsibility**: Core domain logic in src/domain/exec_audio.rs
+- **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
+- **Public Functions & Signatures**:
+  ```rust
+  async fn execute (tx : & mpsc :: Sender < RunnerEvent > , task_id : & str) -> Result < () >
+  fn install_for_home (home : & Path) -> Result < () >
   ```
 
 ### `src/domain/exec_battery.rs` (Role: domain, Lines: 208)
@@ -96,12 +105,20 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_desktop.rs` (Role: domain, Lines: 297)
+### `src/domain/exec_desktop.rs` (Role: domain, Lines: 243)
 - **Responsibility**: Core domain logic in src/domain/exec_desktop.rs
-- **Imports**: use anyhow :: Result , use tokio :: sync :: mpsc , use crate :: domain :: exec_battery , use crate :: domain :: exec_ime , use crate :: domain :: exec_menu , use crate :: domain :: exec_shell_bar , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
+- **Imports**: use anyhow :: Result , use tokio :: sync :: mpsc , use crate :: domain :: exec_audio , use crate :: domain :: exec_battery , use crate :: domain :: exec_hibernate , use crate :: domain :: exec_ime , use crate :: domain :: exec_menu , use crate :: domain :: exec_shell_bar , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:
   ```rust
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
+  ```
+
+### `src/domain/exec_hibernate.rs` (Role: domain, Lines: 172)
+- **Responsibility**: Core domain logic in src/domain/exec_hibernate.rs
+- **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
+- **Public Functions & Signatures**:
+  ```rust
+  async fn execute (tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
 ### `src/domain/exec_ime.rs` (Role: domain, Lines: 56)
@@ -162,12 +179,13 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_shell_bar.rs` (Role: domain, Lines: 322)
+### `src/domain/exec_shell_bar.rs` (Role: domain, Lines: 373)
 - **Responsibility**: Core domain logic in src/domain/exec_shell_bar.rs
 - **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: { home_dir , user_name } , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:
   ```rust
   async fn execute (tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
+  fn patch_audio_qml (plugins_dir : & Path , user : & str) -> Result < () >
   fn ensure_center_layout (config_dir : & Path , user : & str) -> Result < () >
   ```
 
@@ -232,7 +250,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn get_tasks () -> Vec < Task >
   ```
 
-### `src/domain.rs` (Role: domain, Lines: 25)
+### `src/domain.rs` (Role: domain, Lines: 27)
 - **Responsibility**: Core domain logic in src/domain.rs
 - **Imports**: pub use executor :: execute_task , pub use task :: { Task , TaskCategory } 
 
