@@ -1,0 +1,13 @@
+[Unit]
+Description=Omarchy Audio Unplug Auto-Mute Guard
+After=pipewire-pulse.service wireplumber.service
+Wants=pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/omarchy-audio-unplug-guard
+Restart=always
+RestartSec=2s
+
+[Install]
+WantedBy=default.target

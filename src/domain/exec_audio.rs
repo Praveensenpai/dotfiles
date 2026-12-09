@@ -8,6 +8,9 @@ use crate::infra::fs_util;
 use crate::infra::runner::RunnerEvent;
 
 const VOLUME_SCRIPT: &str = include_str!("../../assets/audio/omarchy-volume-keep-mute");
+const UNPLUG_GUARD_SCRIPT: &str = include_str!("../../assets/audio/omarchy-audio-unplug-guard");
+const UNPLUG_GUARD_SERVICE: &str =
+    include_str!("../../assets/audio/omarchy-audio-unplug-guard.service");
 const WIREPLUMBER_AUTOMUTE_CONF: &str =
     include_str!("../../assets/audio/60-automute-on-unplug.conf");
 
@@ -20,7 +23,7 @@ o.rebind("ALT + XF86AudioRaiseVolume", "Volume up precise", "$HOME/.local/bin/om
 o.rebind("ALT + XF86AudioLowerVolume", "Volume down precise", "$HOME/.local/bin/omarchy-volume-keep-mute -1", { locked = true, repeating = true })
 -- <<< omarchy-dotfiles:audio-mute-guard"#;
 
-/// Installs the mute-preserving volume script, Hyprland keybind overrides, and `WirePlumber` unplug auto-mute.
+/// Installs the mute-preserving volume script, Hyprland keybind overrides, and unplug auto-mute guard.
 pub async fn execute(tx: &mpsc::Sender<RunnerEvent>, task_id: &str) -> Result<()> {
     let home = home_dir();
     install_for_home(&home)?;
@@ -33,14 +36,40 @@ pub async fn execute(tx: &mpsc::Sender<RunnerEvent>, task_id: &str) -> Result<()
         task_id,
     )
     .await;
+    let _ = cmd::run("systemctl", &["--user", "daemon-reload"], tx, task_id).await;
+    let _ = cmd::run(
+        "systemctl",
+        &[
+            "--user",
+            "enable",
+            "--now",
+            "omarchy-audio-unplug-guard.service",
+        ],
+        tx,
+        task_id,
+    )
+    .await;
+    let _ = cmd::run(
+        "systemctl",
+        &["--user", "restart", "omarchy-audio-unplug-guard.service"],
+        tx,
+        task_id,
+    )
+    .await;
 
     Ok(())
 }
 
-/// Writes the volume script, `WirePlumber` drop-in, and Hyprland binding block under `home`.
+/// Writes the volume scripts, `WirePlumber` drop-in, systemd user unit, and Hyprland binding block under `home`.
 pub fn install_for_home(home: &Path) -> Result<()> {
     let script_path = home.join(".local/bin/omarchy-volume-keep-mute");
     fs_util::write_executable_file(&script_path, VOLUME_SCRIPT)?;
+
+    let guard_path = home.join(".local/bin/omarchy-audio-unplug-guard");
+    fs_util::write_executable_file(&guard_path, UNPLUG_GUARD_SCRIPT)?;
+
+    let service_path = home.join(".config/systemd/user/omarchy-audio-unplug-guard.service");
+    fs_util::write_file(&service_path, UNPLUG_GUARD_SERVICE)?;
 
     let wp_conf = home.join(".config/wireplumber/wireplumber.conf.d/60-automute-on-unplug.conf");
     fs_util::write_file(&wp_conf, WIREPLUMBER_AUTOMUTE_CONF)?;
@@ -78,6 +107,14 @@ mod tests {
         let script = dir.join(".local/bin/omarchy-volume-keep-mute");
         let mode = std::fs::metadata(&script)?.permissions().mode();
         assert_eq!(mode & 0o111, 0o111);
+
+        let guard = dir.join(".local/bin/omarchy-audio-unplug-guard");
+        let guard_mode = std::fs::metadata(&guard)?.permissions().mode();
+        assert_eq!(guard_mode & 0o111, 0o111);
+
+        let service = dir.join(".config/systemd/user/omarchy-audio-unplug-guard.service");
+        let service_body = std::fs::read_to_string(service)?;
+        assert!(service_body.contains("omarchy-audio-unplug-guard"));
 
         let wp_conf = dir.join(".config/wireplumber/wireplumber.conf.d/60-automute-on-unplug.conf");
         let wp_body = std::fs::read_to_string(wp_conf)?;

@@ -80,7 +80,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn get_tasks () -> Vec < Task >
   ```
 
-### `src/domain/exec_audio.rs` (Role: domain, Lines: 100)
+### `src/domain/exec_audio.rs` (Role: domain, Lines: 137)
 - **Responsibility**: Core domain logic in src/domain/exec_audio.rs
 - **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:

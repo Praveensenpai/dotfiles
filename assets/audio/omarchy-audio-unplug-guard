@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+# Watch PipeWire/PulseAudio sink & port events and mute outputs when
+# headphones, USB DACs, or Bluetooth audio devices disconnect.
+
+declare -A KNOWN_SINKS=()
+declare -A LAST_PORT=()
+
+wait_for_pulse() {
+  local attempts=0
+  while ! pactl info >/dev/null 2>&1; do
+    attempts=$((attempts + 1))
+    if ((attempts >= 30)); then
+      printf 'Timed out waiting for PulseAudio/PipeWire socket.\n' >&2
+      return 1
+    fi
+    sleep 0.5
+  done
+}
+
+list_sinks_tsv() {
+  LC_ALL=C pactl -f json list sinks 2>/dev/null |
+    jq -r '.[] | [.name, (.active_port // "")] | @tsv'
+}
+
+is_headphone_port() {
+  local port="${1,,}"
+  [[ $port == *headphone* || $port == *headset* ]]
+}
+
+is_speaker_port() {
+  local port="${1,,}"
+  [[ $port == *speaker* || $port == *lineout* ]]
+}
+
+is_watched_sink() {
+  local sink="$1"
+  [[ $sink == alsa_output.* || $sink == bluez_output.* ]]
+}
+
+mute_all_outputs() {
+  local sink
+  while IFS=$'\t' read -r sink _; do
+    [[ -n $sink ]] || continue
+    pactl set-sink-mute "$sink" 1 >/dev/null 2>&1 || true
+  done < <(list_sinks_tsv)
+
+  if command -v omarchy-osd >/dev/null 2>&1; then
+    omarchy-osd -i "volume-muted" -m "Audio auto-muted" >/dev/null 2>&1 || true
+  fi
+}
+
+seed_snapshot() {
+  KNOWN_SINKS=()
+  LAST_PORT=()
+
+  local sink port
+  while IFS=$'\t' read -r sink port; do
+    [[ -n $sink ]] || continue
+    KNOWN_SINKS["$sink"]=1
+    LAST_PORT["$sink"]="$port"
+  done < <(list_sinks_tsv)
+}
+
+process_snapshot() {
+  local -A next_sinks=()
+  local -A next_ports=()
+  local should_mute=0
+  local sink port prev_port
+
+  while IFS=$'\t' read -r sink port; do
+    [[ -n $sink ]] || continue
+    next_sinks["$sink"]=1
+    next_ports["$sink"]="$port"
+
+    prev_port="${LAST_PORT[$sink]:-}"
+    if is_headphone_port "$prev_port" && is_speaker_port "$port"; then
+      should_mute=1
+    fi
+  done < <(list_sinks_tsv)
+
+  for sink in "${!KNOWN_SINKS[@]}"; do
+    if [[ -z ${next_sinks[$sink]:-} ]] && is_watched_sink "$sink"; then
+      should_mute=1
+    fi
+  done
+
+  KNOWN_SINKS=()
+  for sink in "${!next_sinks[@]}"; do
+    KNOWN_SINKS["$sink"]=1
+  done
+
+  LAST_PORT=()
+  for sink in "${!next_ports[@]}"; do
+    LAST_PORT["$sink"]="${next_ports[$sink]}"
+  done
+
+  if ((should_mute == 1)); then
+    mute_all_outputs
+  fi
+}
+
+main() {
+  if [[ ${1:-} == "--help" || ${1:-} == "-h" ]]; then
+    printf 'Usage: %s\nWatch PipeWire sinks and auto-mute on headphone disconnect.\n' "${0##*/}"
+    exit 0
+  fi
+
+  wait_for_pulse
+  seed_snapshot
+
+  local line
+  while IFS= read -r line; do
+    if [[ $line == *"on sink"* || $line == *"on card"* ]]; then
+      process_snapshot
+    fi
+  done < <(LC_ALL=C pactl subscribe 2>/dev/null)
+}
+
+main "$@"
