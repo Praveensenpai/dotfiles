@@ -11,6 +11,7 @@ const VOLUME_SCRIPT: &str = include_str!("../../assets/audio/omarchy-volume-keep
 const UNPLUG_GUARD_SCRIPT: &str = include_str!("../../assets/audio/omarchy-audio-unplug-guard");
 const UNPLUG_GUARD_SERVICE: &str =
     include_str!("../../assets/audio/omarchy-audio-unplug-guard.service");
+const WIREPLUMBER_HEADPHONES_CONF: &str = include_str!("../../assets/audio/50-headphones.conf");
 const WIREPLUMBER_AUTOMUTE_CONF: &str =
     include_str!("../../assets/audio/60-automute-on-unplug.conf");
 
@@ -71,6 +72,9 @@ pub fn install_for_home(home: &Path) -> Result<()> {
     let service_path = home.join(".config/systemd/user/omarchy-audio-unplug-guard.service");
     fs_util::write_file(&service_path, UNPLUG_GUARD_SERVICE)?;
 
+    let hp_conf = home.join(".config/wireplumber/wireplumber.conf.d/50-headphones.conf");
+    fs_util::write_file(&hp_conf, WIREPLUMBER_HEADPHONES_CONF)?;
+
     let wp_conf = home.join(".config/wireplumber/wireplumber.conf.d/60-automute-on-unplug.conf");
     fs_util::write_file(&wp_conf, WIREPLUMBER_AUTOMUTE_CONF)?;
 
@@ -85,6 +89,116 @@ pub fn install_for_home(home: &Path) -> Result<()> {
     fs_util::write_file(&bindings_lua, &updated)?;
 
     Ok(())
+}
+
+/// Patches the cloned audio plugin (`Panel.qml` and `Model.js`) for muted dimming and headphone detection.
+pub fn patch_audio_plugin(plugins_dir: &Path, user: &str) -> Result<()> {
+    let audio_dir = plugins_dir.join(format!("{user}.audio"));
+    patch_audio_panel_qml(&audio_dir.join("Panel.qml"))?;
+    patch_audio_model_js(&audio_dir.join("Model.js"))?;
+    Ok(())
+}
+
+fn patch_audio_model_js(model_js: &Path) -> Result<()> {
+    if !model_js.exists() {
+        return Ok(());
+    }
+    let content = std::fs::read_to_string(model_js)?;
+    if content.contains("device.form-factor") {
+        return Ok(());
+    }
+    let target = "p[\"device.icon-name\"] || \"\",";
+    if content.contains(target) {
+        let replacement = format!("p[\"device.form-factor\"] || \"\",\n    {target}");
+        std::fs::write(model_js, content.replace(target, &replacement))?;
+    }
+    Ok(())
+}
+
+fn patch_audio_panel_qml(audio_qml: &Path) -> Result<()> {
+    if !audio_qml.exists() {
+        return Ok(());
+    }
+    let mut content = std::fs::read_to_string(audio_qml)?;
+    let mut changed = false;
+
+    if !content.contains("dimmed: root.outputMuted") {
+        let btn_target = "  BarIconButton {\n    id: button\n    anchors.fill: parent\n    bar: root.bar\n    text: root.outputIcon()";
+        if content.contains(btn_target) {
+            let replacement = format!("{btn_target}\n    dimmed: root.outputMuted");
+            content = content.replace(btn_target, &replacement);
+            changed = true;
+        }
+    }
+
+    if !content.contains("property var sinkPorts") {
+        content = apply_sink_ports_patch(content, &mut changed);
+    }
+
+    if changed {
+        std::fs::write(audio_qml, content)?;
+    }
+    Ok(())
+}
+
+const SINK_PORTS_QML_PROC: &str = r#"  Process {
+    id: sinkPortsProc
+    command: ["sh", "-c", "LC_ALL=C pactl -f json list sinks 2>/dev/null | jq -r '.[] | [.name, (.active_port // \"\")] | @tsv'"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var next = {}
+        var lines = String(text || "").split("\n")
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim()
+          if (!line) continue
+          var parts = line.split("\t")
+          if (parts.length >= 2) next[parts[0]] = parts[1]
+        }
+        root.sinkPorts = next
+      }
+    }
+  }
+
+  Timer {
+    interval: 3000
+    running: true
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: if (!sinkPortsProc.running) sinkPortsProc.running = true
+  }
+
+  Process {
+    id: sinkAvailabilityProc"#;
+
+fn apply_sink_ports_patch(mut content: String, changed: &mut bool) -> String {
+    let replacements = [
+        (
+            "  property var sinkAvailability: ({})",
+            "  property var sinkAvailability: ({})\n  property var sinkPorts: ({})",
+        ),
+        (
+            "  function resolveVolumeSink() {\n    volumeSinkGeneration++",
+            "  function resolveVolumeSink() {\n    if (!sinkPortsProc.running) sinkPortsProc.running = true\n    volumeSinkGeneration++",
+        ),
+        (
+            "  function isHeadphones(node) {\n    return Model.isHeadphones(node)\n  }",
+            "  function isHeadphones(node) {\n    if (Model.isHeadphones(node)) return true\n    if (!node || !node.name) return false\n    var port = String(sinkPorts[String(node.name)] || \"\").toLowerCase()\n    return port.indexOf(\"headphone\") !== -1 || port.indexOf(\"headset\") !== -1\n  }",
+        ),
+        (
+            "  function sinkGlyph(node) {\n    return Model.sinkGlyph(node)\n  }",
+            "  function sinkGlyph(node) {\n    if (isHeadphones(node)) return \"󰋋\"\n    return Model.sinkGlyph(node)\n  }",
+        ),
+        ("  Process {\n    id: sinkAvailabilityProc", SINK_PORTS_QML_PROC),
+    ];
+
+    for (target, replacement) in replacements {
+        if content.contains(target) {
+            content = content.replace(target, replacement);
+            *changed = true;
+        }
+    }
+    content
 }
 
 #[cfg(test)]

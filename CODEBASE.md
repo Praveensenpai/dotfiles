@@ -80,13 +80,14 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn get_tasks () -> Vec < Task >
   ```
 
-### `src/domain/exec_audio.rs` (Role: domain, Lines: 137)
+### `src/domain/exec_audio.rs` (Role: domain, Lines: 251)
 - **Responsibility**: Core domain logic in src/domain/exec_audio.rs
 - **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:
   ```rust
   async fn execute (tx : & mpsc :: Sender < RunnerEvent > , task_id : & str) -> Result < () >
   fn install_for_home (home : & Path) -> Result < () >
+  fn patch_audio_plugin (plugins_dir : & Path , user : & str) -> Result < () >
   ```
 
 ### `src/domain/exec_battery.rs` (Role: domain, Lines: 208)
@@ -179,13 +180,12 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_shell_bar.rs` (Role: domain, Lines: 373)
+### `src/domain/exec_shell_bar.rs` (Role: domain, Lines: 352)
 - **Responsibility**: Core domain logic in src/domain/exec_shell_bar.rs
-- **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: { home_dir , user_name } , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
+- **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: domain :: exec_audio , use crate :: infra :: cmd , use crate :: infra :: env_util :: { home_dir , user_name } , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:
   ```rust
   async fn execute (tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
-  fn patch_audio_qml (plugins_dir : & Path , user : & str) -> Result < () >
   fn ensure_center_layout (config_dir : & Path , user : & str) -> Result < () >
   ```
 

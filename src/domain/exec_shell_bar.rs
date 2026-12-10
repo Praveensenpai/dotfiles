@@ -2,6 +2,7 @@ use anyhow::Result;
 use std::path::Path;
 use tokio::sync::mpsc;
 
+use crate::domain::exec_audio;
 use crate::infra::cmd;
 use crate::infra::env_util::{home_dir, user_name};
 use crate::infra::fs_util;
@@ -72,7 +73,7 @@ fn patch_bar_qml_files(config_dir: &Path) -> Result<()> {
     let plugins_dir = config_dir.join("plugins");
 
     patch_clock_qml(&plugins_dir, &user)?;
-    patch_audio_qml(&plugins_dir, &user)?;
+    exec_audio::patch_audio_plugin(&plugins_dir, &user)?;
     Ok(())
 }
 
@@ -95,28 +96,6 @@ fn patch_clock_qml(plugins_dir: &Path, user: &str) -> Result<()> {
             std::fs::write(&clock_qml, updated)?;
         }
     }
-    Ok(())
-}
-
-/// Dims the bar audio icon when output is muted.
-pub fn patch_audio_qml(plugins_dir: &Path, user: &str) -> Result<()> {
-    let audio_qml = plugins_dir.join(format!("{user}.audio/Panel.qml"));
-    if !audio_qml.exists() {
-        return Ok(());
-    }
-
-    let content = std::fs::read_to_string(&audio_qml)?;
-    if content.contains("dimmed: root.outputMuted") {
-        return Ok(());
-    }
-
-    let target = "  BarIconButton {\n    id: button\n    anchors.fill: parent\n    bar: root.bar\n    text: root.outputIcon()";
-    if content.contains(target) {
-        let replacement = format!("{target}\n    dimmed: root.outputMuted");
-        let updated = content.replace(target, &replacement);
-        std::fs::write(&audio_qml, updated)?;
-    }
-
     Ok(())
 }
 
@@ -359,11 +338,11 @@ mod tests {
             "  BarIconButton {\n    id: button\n    anchors.fill: parent\n    bar: root.bar\n    text: root.outputIcon()\n    onPressed: function(b) {}\n  }\n",
         )?;
 
-        patch_audio_qml(&dir, "paisen")?;
+        exec_audio::patch_audio_plugin(&dir, "paisen")?;
         let once = std::fs::read_to_string(&qml_path)?;
         assert_eq!(once.matches("dimmed: root.outputMuted").count(), 1);
 
-        patch_audio_qml(&dir, "paisen")?;
+        exec_audio::patch_audio_plugin(&dir, "paisen")?;
         let twice = std::fs::read_to_string(&qml_path)?;
         assert_eq!(twice.matches("dimmed: root.outputMuted").count(), 1);
 
