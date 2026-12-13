@@ -23,6 +23,7 @@ const SLEEP_DELAY_CONF: &str = "[Sleep]\n\
 AllowSuspendThenHibernate=yes\n\
 HibernateDelaySec=15min\n";
 
+const IDLE_DIM_SCRIPT: &str = include_str!("../../assets/hibernate/omarchy-idle-dim");
 const IDLE_SUSPEND_SCRIPT: &str = include_str!("../../assets/hibernate/omarchy-idle-suspend");
 const HYPRIDLE_CONF: &str = include_str!("../../assets/hibernate/hypridle.conf");
 
@@ -66,9 +67,10 @@ pub async fn execute(tx: &mpsc::Sender<RunnerEvent>) -> Result<()> {
     Ok(())
 }
 
-/// Deploys the idle-suspend battery guard script and `hypridle.conf` under `home`.
+/// Deploys the idle-dim, idle-suspend guard scripts, and `hypridle.conf` under `home`.
 pub fn install_idle_config(home: &Path) -> Result<()> {
     let assets = [
+        (".local/bin/omarchy-idle-dim", IDLE_DIM_SCRIPT, true),
         (".local/bin/omarchy-idle-suspend", IDLE_SUSPEND_SCRIPT, true),
         (".config/hypr/hypridle.conf", HYPRIDLE_CONF, false),
     ];
@@ -180,8 +182,12 @@ mod tests {
 
     #[test]
     fn idle_config_deploys_battery_guard_and_hypridle() {
+        assert!(IDLE_DIM_SCRIPT.contains("brightnessctl -q -c backlight -s set 0%"));
+        assert!(IDLE_DIM_SCRIPT.contains("brightnessctl -q -c backlight -r"));
         assert!(IDLE_SUSPEND_SCRIPT.contains("systemctl suspend-then-hibernate"));
         assert!(IDLE_SUSPEND_SCRIPT.contains("stay-awake"));
+        assert!(HYPRIDLE_CONF.contains("timeout = 120"));
+        assert!(HYPRIDLE_CONF.contains("omarchy-idle-dim dim"));
         assert!(HYPRIDLE_CONF.contains("timeout = 900"));
         assert!(HYPRIDLE_CONF.contains("omarchy-idle-suspend"));
 
@@ -189,9 +195,11 @@ mod tests {
         assert!(install_idle_config(&dir).is_ok());
         assert!(install_idle_config(&dir).is_ok());
 
-        let script = dir.join(".local/bin/omarchy-idle-suspend");
+        let dim_script = dir.join(".local/bin/omarchy-idle-dim");
+        let suspend_script = dir.join(".local/bin/omarchy-idle-suspend");
         let conf = dir.join(".config/hypr/hypridle.conf");
-        assert!(script.exists());
+        assert!(dim_script.exists());
+        assert!(suspend_script.exists());
         assert!(conf.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }

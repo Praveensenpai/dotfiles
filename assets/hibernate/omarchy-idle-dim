@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+STAY_AWAKE_FILE="$XDG_STATE_HOME/omarchy/indicators/stay-awake"
+MARKER_FILE="${XDG_RUNTIME_DIR:-/tmp}/omarchy-idle-dimmed"
+
+is_lid_closed() {
+    command -v omarchy-hw-laptop-closed >/dev/null 2>&1 && omarchy-hw-laptop-closed >/dev/null 2>&1
+}
+
+is_omarchy_idle_inhibited() {
+    command -v omarchy-shell >/dev/null 2>&1 || return 1
+    command -v jq >/dev/null 2>&1 || return 1
+
+    local status
+    status="$(timeout 1s omarchy-shell idle status 2>/dev/null || true)"
+    [[ -n "$status" ]] || return 1
+
+    jq -e '.enabled == false or (.appInhibitors | length > 0)' <<<"$status" >/dev/null 2>&1
+}
+
+is_media_playing() {
+    if command -v omarchy-shell >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+        local media
+        media="$(timeout 1s omarchy-shell media status 2>/dev/null || true)"
+        if [[ -n "$media" ]] && jq -e '.playing == true' <<<"$media" >/dev/null 2>&1; then
+            return 0
+        fi
+    fi
+
+    if command -v pactl >/dev/null 2>&1; then
+        if LC_ALL=C pactl list sink-inputs 2>/dev/null | grep -q "Corked: no"; then
+            return 0
+        fi
+    fi
+
+    return 1
+}
+
+dim_display() {
+    if is_lid_closed || [[ -e "$STAY_AWAKE_FILE" ]] || is_omarchy_idle_inhibited || is_media_playing; then
+        exit 0
+    fi
+
+    command -v brightnessctl >/dev/null 2>&1 || exit 0
+    brightnessctl -q -c backlight -s set 0%
+    : >"$MARKER_FILE"
+}
+
+restore_display() {
+    [[ -e "$MARKER_FILE" ]] || exit 0
+    rm -f "$MARKER_FILE"
+    command -v brightnessctl >/dev/null 2>&1 || exit 0
+    brightnessctl -q -c backlight -r || true
+}
+
+main() {
+    case "${1:-}" in
+        dim) dim_display ;;
+        restore) restore_display ;;
+        *)
+            printf 'Usage: %s {dim|restore}\n' "${0##*/}" >&2
+            exit 2
+            ;;
+    esac
+}
+
+main "$@"
