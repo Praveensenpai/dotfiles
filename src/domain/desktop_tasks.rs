@@ -45,8 +45,8 @@ fn get_system_tasks() -> Vec<Task> {
         ),
         dt(
             "setup_poweroff_hibernation",
-            "Hibernate on Lid (15m), Battery & Shutdown",
-            "Configures 15-minute suspend-then-hibernate on lid close, critical battery (5%), and shutdown aliases",
+            "Hibernate on Lid/Idle (15m) & Battery",
+            "Configures 15m suspend-then-hibernate on lid close and idle, 10% battery hibernate, and shutdown aliases",
             true,
         ),
         dt(

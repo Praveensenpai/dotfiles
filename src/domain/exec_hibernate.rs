@@ -11,8 +11,8 @@ const TASK_ID: &str = "setup_poweroff_hibernation";
 
 const UPOWER_CONF: &str = "[UPower]\n\
 PercentageLow=20.0\n\
-PercentageCritical=10.0\n\
-PercentageAction=5.0\n\
+PercentageCritical=15.0\n\
+PercentageAction=10.0\n\
 CriticalPowerAction=Hibernate\n";
 
 const LOGIND_LID_CONF: &str = "[Login]\n\
@@ -22,6 +22,9 @@ HandleLidSwitchDocked=ignore\n";
 const SLEEP_DELAY_CONF: &str = "[Sleep]\n\
 AllowSuspendThenHibernate=yes\n\
 HibernateDelaySec=15min\n";
+
+const IDLE_SUSPEND_SCRIPT: &str = include_str!("../../assets/hibernate/omarchy-idle-suspend");
+const HYPRIDLE_CONF: &str = include_str!("../../assets/hibernate/hypridle.conf");
 
 const SYSTEM_CONFIGS: [(&str, &str, &str); 3] = [
     (
@@ -41,7 +44,7 @@ const SYSTEM_CONFIGS: [(&str, &str, &str); 3] = [
     ),
 ];
 
-/// Configures lid-close `suspend-then-hibernate` (15m), low-battery hibernation, and shutdown aliases.
+/// Configures lid-close and idle `suspend-then-hibernate` (15m), low-battery hibernation, and shutdown aliases.
 pub async fn execute(tx: &mpsc::Sender<RunnerEvent>) -> Result<()> {
     for (name, content, dest) in SYSTEM_CONFIGS {
         install_root_config(name, content, dest, tx).await?;
@@ -50,12 +53,44 @@ pub async fn execute(tx: &mpsc::Sender<RunnerEvent>) -> Result<()> {
     let _ = cmd::run_sudo("systemctl", &["try-restart", "upower.service"], tx, TASK_ID).await;
     let _ = cmd::run_sudo("systemctl", &["reload", "systemd-logind"], tx, TASK_ID).await;
 
+    cmd::run_pacman(&["hypridle"], tx, TASK_ID).await?;
+
     let home = home_dir();
+    install_idle_config(&home)?;
+    enable_hypridle_service(tx).await;
+
     patch_omarchy_menu(&home)?;
     ensure_hibernate_aliases(&home)?;
 
     let _ = cmd::run("omarchy", &["menu", "refresh"], tx, TASK_ID).await;
     Ok(())
+}
+
+/// Deploys the idle-suspend battery guard script and `hypridle.conf` under `home`.
+pub fn install_idle_config(home: &Path) -> Result<()> {
+    let assets = [
+        (".local/bin/omarchy-idle-suspend", IDLE_SUSPEND_SCRIPT, true),
+        (".config/hypr/hypridle.conf", HYPRIDLE_CONF, false),
+    ];
+    fs_util::deploy_assets(home, &assets)
+}
+
+async fn enable_hypridle_service(tx: &mpsc::Sender<RunnerEvent>) {
+    let _ = cmd::run("systemctl", &["--user", "daemon-reload"], tx, TASK_ID).await;
+    let _ = cmd::run(
+        "systemctl",
+        &["--user", "enable", "--now", "hypridle.service"],
+        tx,
+        TASK_ID,
+    )
+    .await;
+    let _ = cmd::run(
+        "systemctl",
+        &["--user", "restart", "hypridle.service"],
+        tx,
+        TASK_ID,
+    )
+    .await;
 }
 
 async fn install_root_config(
@@ -138,8 +173,27 @@ mod tests {
 
     #[test]
     fn upower_config_hibernates_on_critical_battery() {
-        assert!(UPOWER_CONF.contains("PercentageAction=5.0"));
+        assert!(UPOWER_CONF.contains("PercentageCritical=15.0"));
+        assert!(UPOWER_CONF.contains("PercentageAction=10.0"));
         assert!(UPOWER_CONF.contains("CriticalPowerAction=Hibernate"));
+    }
+
+    #[test]
+    fn idle_config_deploys_battery_guard_and_hypridle() {
+        assert!(IDLE_SUSPEND_SCRIPT.contains("systemctl suspend-then-hibernate"));
+        assert!(IDLE_SUSPEND_SCRIPT.contains("stay-awake"));
+        assert!(HYPRIDLE_CONF.contains("timeout = 900"));
+        assert!(HYPRIDLE_CONF.contains("omarchy-idle-suspend"));
+
+        let dir = fs_util::test_dir("hibernate-idle");
+        assert!(install_idle_config(&dir).is_ok());
+        assert!(install_idle_config(&dir).is_ok());
+
+        let script = dir.join(".local/bin/omarchy-idle-suspend");
+        let conf = dir.join(".config/hypr/hypridle.conf");
+        assert!(script.exists());
+        assert!(conf.exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

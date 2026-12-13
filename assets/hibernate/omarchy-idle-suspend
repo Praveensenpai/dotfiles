@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+STAY_AWAKE_FILE="$XDG_STATE_HOME/omarchy/indicators/stay-awake"
+
+is_on_ac_power() {
+    local supply supply_type online
+    for supply in /sys/class/power_supply/*; do
+        [[ -d "$supply" && -r "$supply/type" && -r "$supply/online" ]] || continue
+        supply_type="$(<"$supply/type")"
+        if [[ "$supply_type" == "Mains" ]]; then
+            online="$(<"$supply/online")"
+            if [[ "$online" == "1" ]]; then
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+is_omarchy_idle_inhibited() {
+    command -v omarchy-shell >/dev/null 2>&1 || return 1
+    command -v jq >/dev/null 2>&1 || return 1
+
+    local status
+    status="$(timeout 1s omarchy-shell idle status 2>/dev/null || true)"
+    [[ -n "$status" ]] || return 1
+
+    jq -e '.enabled == false or (.appInhibitors | length > 0)' <<<"$status" >/dev/null 2>&1
+}
+
+main() {
+    if [[ -e "$STAY_AWAKE_FILE" ]]; then
+        exit 0
+    fi
+
+    if is_on_ac_power || is_omarchy_idle_inhibited; then
+        exit 0
+    fi
+
+    exec systemctl suspend-then-hibernate
+}
+
+main "$@"

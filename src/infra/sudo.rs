@@ -7,6 +7,14 @@ use tokio::time::sleep;
 
 /// Warms up sudo by prompting for credentials before terminal alternate screen.
 pub fn warmup() -> Result<()> {
+    if Command::new("sudo")
+        .args(["-n", "true"])
+        .status()
+        .is_ok_and(|s| s.success())
+    {
+        return Ok(());
+    }
+
     println!("\x1b[1;35m🌸 ========================================= 🌸\x1b[0m");
     println!("\x1b[1m        Omarchy Dotfiles Setup (Rust)         \x1b[0m");
     println!("\x1b[1;35m🌸 ========================================= 🌸\x1b[0m\n");

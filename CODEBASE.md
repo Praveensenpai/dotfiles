@@ -41,7 +41,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn spinner_char (& self) -> & 'static str
   ```
 
-### `src/cli.rs` (Role: cli, Lines: 43)
+### `src/cli.rs` (Role: cli, Lines: 47)
 - **Responsibility**: Core cli logic in src/cli.rs
 - **Imports**: use clap :: Parser , use crate :: domain :: { catalog , TaskCategory } 
 - **Types & Enums**:
@@ -106,7 +106,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_desktop.rs` (Role: domain, Lines: 243)
+### `src/domain/exec_desktop.rs` (Role: domain, Lines: 226)
 - **Responsibility**: Core domain logic in src/domain/exec_desktop.rs
 - **Imports**: use anyhow :: Result , use tokio :: sync :: mpsc , use crate :: domain :: exec_audio , use crate :: domain :: exec_battery , use crate :: domain :: exec_hibernate , use crate :: domain :: exec_ime , use crate :: domain :: exec_menu , use crate :: domain :: exec_shell_bar , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:
@@ -114,12 +114,13 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_hibernate.rs` (Role: domain, Lines: 172)
+### `src/domain/exec_hibernate.rs` (Role: domain, Lines: 226)
 - **Responsibility**: Core domain logic in src/domain/exec_hibernate.rs
 - **Imports**: use anyhow :: Result , use std :: path :: Path , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: home_dir , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:
   ```rust
   async fn execute (tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
+  fn install_idle_config (home : & Path) -> Result < () >
   ```
 
 ### `src/domain/exec_ime.rs` (Role: domain, Lines: 56)
@@ -305,7 +306,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn run_task (& self , task : & Task , tx : mpsc :: Sender < RunnerEvent >) -> Result < bool >
   ```
 
-### `src/infra/sudo.rs` (Role: infra, Lines: 38)
+### `src/infra/sudo.rs` (Role: infra, Lines: 46)
 - **Responsibility**: Core infra logic in src/infra/sudo.rs
 - **Imports**: use anyhow :: { bail , Context , Result } , use std :: process :: Command , use std :: sync :: atomic :: { AtomicBool , Ordering } , use std :: sync :: Arc , use std :: time :: Duration , use tokio :: time :: sleep 
 - **Public Functions & Signatures**:
@@ -318,7 +319,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 - **Responsibility**: Core infra logic in src/infra.rs
 - **Imports**: pub use runner :: { ProcessRunner , RunnerEvent } 
 
-### `src/main.rs` (Role: general, Lines: 286)
+### `src/main.rs` (Role: general, Lines: 324)
 - **Responsibility**: Core general logic in src/main.rs
 - **Imports**: use std :: io :: { self , stdout } , use std :: sync :: atomic :: { AtomicBool , Ordering } , use std :: sync :: Arc , use std :: time :: { Duration , Instant } , use anyhow :: Result , use clap :: Parser , use crossterm :: event :: { self , Event , KeyCode , KeyEvent , KeyEventKind , KeyModifiers } , use crossterm :: terminal :: { disable_raw_mode , enable_raw_mode , EnterAlternateScreen , LeaveAlternateScreen , } , use crossterm :: ExecutableCommand , use ratatui :: backend :: CrosstermBackend , use ratatui :: Terminal , use tokio :: sync :: mpsc , use app :: { App , AppState , TaskStatus } , use cli :: Cli , use domain :: Task , use infra :: { ProcessRunner , RunnerEvent } 
 

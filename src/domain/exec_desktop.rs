@@ -117,24 +117,7 @@ fn set_hyprland_monitor_scale() -> Result<()> {
 }
 
 fn set_hyprland_idle_and_keybinds() -> Result<()> {
-    let hypridle = home_dir().join(".config/hypr/hypridle.conf");
-    let idle_content = r"general {
-    lock_cmd = pidof hyprlock || hyprlock
-    before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch dpms on
-}
-
-listener {
-    timeout = 1800
-    on-timeout = loginctl lock-session
-}
-
-listener {
-    timeout = 1802
-    on-timeout = hyprctl dispatch dpms off
-    on-resume = hyprctl dispatch dpms on
-}";
-    fs_util::write_file(&hypridle, idle_content)?;
+    exec_hibernate::install_idle_config(&home_dir())?;
 
     let bindings = home_dir().join(".config/hypr/bindings.conf");
     fs_util::ensure_line(

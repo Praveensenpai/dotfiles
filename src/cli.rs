@@ -19,6 +19,10 @@ pub struct Cli {
     /// List all embedded tasks by category and exit
     #[arg(short, long)]
     pub list: bool,
+
+    /// Run a single task by ID non-interactively and exit
+    #[arg(short, long, value_name = "ID")]
+    pub task: Option<String>,
 }
 
 /// Prints a categorized terminal listing of all embedded tasks.

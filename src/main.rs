@@ -40,6 +40,10 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
+    if let Some(task_id) = &args.task {
+        return run_single_task(task_id, args.dry_run).await;
+    }
+
     let sudo_running = if args.dry_run {
         println!("\x1b[1;33m[dry-run] Skipping sudo authentication\x1b[0m");
         None
@@ -283,4 +287,38 @@ fn handle_log_drawer_keys(app: &mut App, key: KeyEvent) -> bool {
         _ => {}
     }
     false
+}
+
+async fn run_single_task(task_id: &str, dry_run: bool) -> Result<()> {
+    let task = domain::catalog::get_all_tasks()
+        .into_iter()
+        .find(|t| t.id == task_id)
+        .ok_or_else(|| anyhow::anyhow!("Unknown task id: {task_id}"))?;
+
+    if dry_run {
+        println!("[dry-run] Would run {} ({})", task.name, task.id);
+        return Ok(());
+    }
+
+    infra::sudo::warmup()?;
+    let keepalive = Arc::new(AtomicBool::new(true));
+    infra::sudo::spawn_keepalive(keepalive.clone());
+
+    let runner = ProcessRunner::new()?;
+    let (tx, mut rx) = mpsc::channel::<RunnerEvent>(100);
+    let drain = tokio::spawn(async move {
+        while let Some(ev) = rx.recv().await {
+            if let RunnerEvent::TaskProgress { line, .. } = ev {
+                println!("  {line}");
+            }
+        }
+    });
+
+    let ok = runner.run_task(&task, tx).await?;
+    let _ = drain.await;
+    keepalive.store(false, Ordering::Relaxed);
+
+    anyhow::ensure!(ok, "Task '{}' failed; see install.log for details", task.id);
+    println!("✔ Completed {} ({})", task.name, task.id);
+    Ok(())
 }
