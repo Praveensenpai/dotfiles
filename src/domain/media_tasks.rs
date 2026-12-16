@@ -34,7 +34,7 @@ pub fn get_tasks() -> Vec<Task> {
         Task {
             id: "setup_mpv_resume",
             name: "MPV Playback Resume",
-            description: "Configures mpv to remember playback position on quit",
+            description: "Configures mpv playback resume and folder auto-playlist",
             category: TaskCategory::Media,
             default_selected: true,
         },

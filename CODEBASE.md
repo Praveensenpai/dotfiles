@@ -139,7 +139,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (id : & str , tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_media.rs` (Role: domain, Lines: 182)
+### `src/domain/exec_media.rs` (Role: domain, Lines: 209)
 - **Responsibility**: Core domain logic in src/domain/exec_media.rs
 - **Imports**: use anyhow :: Result , use std :: path :: { Path , PathBuf } , use tokio :: sync :: mpsc , use crate :: domain :: anime4k_assets :: { INPUT_CONF , MPV_CONF , SHADERS } , use crate :: infra :: cmd , use crate :: infra :: env_util :: { config_dir , home_dir } , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:

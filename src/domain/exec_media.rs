@@ -59,10 +59,20 @@ fn set_mpv_lang() -> Result<()> {
     Ok(())
 }
 
-fn setup_mpv_resume() -> Result<()> {
-    let mpv_conf = home_dir().join(".config/mpv/mpv.conf");
+fn setup_mpv_resume_at(root: &Path) -> Result<()> {
+    let mpv_conf = root.join("mpv.conf");
     fs_util::ensure_line(&mpv_conf, "save-position-on-quit=yes")?;
+    fs_util::ensure_line(&mpv_conf, "autocreate-playlist=same")?;
+    fs_util::ensure_line(&mpv_conf, "directory-mode=ignore")?;
+    let legacy_autoload = root.join("scripts/autoload.lua");
+    if legacy_autoload.exists() {
+        std::fs::remove_file(&legacy_autoload)?;
+    }
     Ok(())
+}
+
+fn setup_mpv_resume() -> Result<()> {
+    setup_mpv_resume_at(&mpv_dir())
 }
 
 fn setup_mpv_youtube() -> Result<()> {
@@ -177,6 +187,23 @@ mod tests {
         assert!(install_anime4k_at(&dir).is_ok());
         let again = std::fs::read_to_string(dir.join("mpv.conf")).unwrap_or_default();
         assert_eq!(conf, again);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn mpv_resume_enables_autocreate_playlist_and_cleans_legacy_autoload() {
+        let dir = fs_util::test_dir("mpv-resume");
+        let legacy_script = dir.join("scripts/autoload.lua");
+        assert!(fs_util::write_file(&legacy_script, "-- legacy").is_ok());
+        assert!(setup_mpv_resume_at(&dir).is_ok());
+
+        let conf = std::fs::read_to_string(dir.join("mpv.conf")).unwrap_or_default();
+        assert!(conf.contains("save-position-on-quit=yes"));
+        assert!(conf.contains("autocreate-playlist=same"));
+        assert!(conf.contains("directory-mode=ignore"));
+        assert!(!legacy_script.exists());
+
+        assert!(setup_mpv_resume_at(&dir).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

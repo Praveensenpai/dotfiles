@@ -163,7 +163,7 @@ All 48 tasks are written in 100% native Rust logic with automated logging to `in
 | `set_omarchy_shell_bar` | Rice | Configures live Quickshell bar widgets, Japanese calendar & System Resources monitor. |
 | `install_anime4k` | Media | Deploys bundled Anime4K GLSL shaders, hotkeys, and default preset for `mpv`. |
 | `set_mpv_lang` | Media | Sets default Japanese audio & English subtitle priorities in `mpv.conf`. |
-| `setup_mpv_resume` | Media | Enables saving playback position on quit in `mpv.conf`. |
+| `setup_mpv_resume` | Media | Enables playback resume and folder auto-playlist (`autocreate-playlist=same`) in `mpv.conf`. |
 | `setup_mpv_youtube` | Media | Configures yt-dlp high quality streaming playback in `mpv`. |
 | `setup_mpd` | Media | Installs MPD, generates user `mpd.conf`, and enables user service. |
 | `setup_ototune` | Media | Installs `ototune` minimal aesthetic Rust TUI MPD player ([`Praveensenpai/ototune`](https://github.com/Praveensenpai/ototune)). |
