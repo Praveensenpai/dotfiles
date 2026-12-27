@@ -1,70 +1,62 @@
 use crate::domain::task::{Task, TaskCategory};
 
+fn media_task(id: &'static str, name: &'static str, description: &'static str) -> Task {
+    Task {
+        id,
+        name,
+        description,
+        category: TaskCategory::Media,
+        default_selected: true,
+    }
+}
+
 /// Returns tasks belonging to the media category.
 pub fn get_tasks() -> Vec<Task> {
     vec![
-        Task {
-            id: "install_anime4k",
-            name: "Install Anime4K Shaders",
-            description: "Deploys bundled Anime4K shaders, hotkeys, and default preset for mpv",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "set_mpv_lang",
-            name: "MPV Audio & Subtitle Lang",
-            description: "Sets Japanese audio and English subtitle defaults for mpv",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_kotonoha",
-            name: "Kotonoha Sentence Miner",
-            description: "Installs kotonoha Japanese immersion i+1 sentence miner",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_mpd",
-            name: "MPD Music Player Daemon",
-            description: "Installs Music Player Daemon and configures user systemd service",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_mpv_resume",
-            name: "MPV Playback Resume",
-            description: "Configures mpv playback resume and folder auto-playlist",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_mpv_youtube",
-            name: "MPV YouTube Quality Profiles",
-            description: "Configures optimal yt-dlp streaming formats for mpv",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_otopod",
-            name: "Otopod Audio Condenser",
-            description: "Installs otopod audio condenser for anime immersion",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_ototune",
-            name: "Ototune Pitch Profiler",
-            description: "Installs ototune Japanese pitch accent training utility",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
-        Task {
-            id: "setup_subsink",
-            name: "Subsink Subtitle Syncer",
-            description: "Installs automatic Japanese subtitle synchronization tool",
-            category: TaskCategory::Media,
-            default_selected: true,
-        },
+        media_task(
+            "install_anime4k",
+            "Install Anime4K Shaders",
+            "Deploys bundled Anime4K shaders, hotkeys, and default preset for mpv",
+        ),
+        media_task(
+            "set_mpv_lang",
+            "MPV Audio & Subtitle Lang",
+            "Sets Japanese audio and English subtitle defaults for mpv",
+        ),
+        media_task(
+            "setup_kotonoha",
+            "Kotonoha Sentence Miner",
+            "Installs kotonoha Japanese immersion i+1 sentence miner",
+        ),
+        media_task(
+            "setup_mpd",
+            "MPD Music Player Daemon",
+            "Installs Music Player Daemon and configures user systemd service",
+        ),
+        media_task(
+            "setup_mpv_resume",
+            "MPV Playback Resume",
+            "Configures mpv playback resume and folder auto-playlist",
+        ),
+        media_task(
+            "setup_mpv_youtube",
+            "MPV YouTube Quality Profiles",
+            "Configures optimal yt-dlp streaming formats for mpv",
+        ),
+        media_task(
+            "setup_otopod",
+            "Otopod Audio Condenser",
+            "Installs otopod audio condenser for anime immersion",
+        ),
+        media_task(
+            "setup_ototune",
+            "Ototune Pitch Profiler",
+            "Installs ototune Japanese pitch accent training utility",
+        ),
+        media_task(
+            "setup_subsink",
+            "Subsink Subtitle Syncer",
+            "Installs automatic Japanese subtitle synchronization tool",
+        ),
     ]
 }

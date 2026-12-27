@@ -145,6 +145,16 @@ async fn simulate_dry_run(task: &Task, tx: &mpsc::Sender<RunnerEvent>) {
         .await;
 }
 
+fn poll_key_press(timeout: Duration) -> Result<Option<KeyEvent>> {
+    if !event::poll(timeout)? {
+        return Ok(None);
+    }
+    let Event::Key(key) = event::read()? else {
+        return Ok(None);
+    };
+    Ok((key.kind == KeyEventKind::Press).then_some(key))
+}
+
 fn run_event_loop(
     terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
     app: &mut App,
@@ -158,11 +168,9 @@ fn run_event_loop(
         drain_runner_events(app, ctx);
 
         let timeout = tick_rate.saturating_sub(last_tick.elapsed());
-        if event::poll(timeout)? {
-            if let Event::Key(key) = event::read()? {
-                if key.kind == KeyEventKind::Press && handle_key_input(app, ctx, key)? {
-                    break;
-                }
+        if let Some(key) = poll_key_press(timeout)? {
+            if handle_key_input(app, ctx, key)? {
+                break;
             }
         }
 
@@ -174,38 +182,39 @@ fn run_event_loop(
     Ok(())
 }
 
+fn apply_runner_event(app: &mut App, event: RunnerEvent) {
+    match event {
+        RunnerEvent::TaskStarted { id } => {
+            let Some(item) = app.tasks.iter_mut().find(|t| t.task.id == id) else {
+                return;
+            };
+            item.status = TaskStatus::Running {
+                started_at: Instant::now(),
+            };
+            item.live_subtask = "Starting...".to_string();
+        }
+        RunnerEvent::TaskProgress { id, line } => {
+            if let Some(item) = app.tasks.iter_mut().find(|t| t.task.id == id) {
+                item.live_subtask.clone_from(&line);
+            }
+            app.add_log(line);
+        }
+        RunnerEvent::TaskFinished {
+            id,
+            success,
+            duration,
+            error,
+        } => apply_task_finish(app, &id, success, duration, error),
+        RunnerEvent::AllFinished => {
+            app.state = AppState::Finished;
+            app.total_duration = app.start_time.map(|s| s.elapsed());
+        }
+    }
+}
+
 fn drain_runner_events(app: &mut App, ctx: &mut RunContext) {
     while let Ok(event) = ctx.rx.try_recv() {
-        match event {
-            RunnerEvent::TaskStarted { id } => {
-                if let Some(item) = app.tasks.iter_mut().find(|t| t.task.id == id) {
-                    item.status = TaskStatus::Running {
-                        started_at: Instant::now(),
-                    };
-                    item.live_subtask = "Starting...".to_string();
-                }
-            }
-            RunnerEvent::TaskProgress { id, line } => {
-                if let Some(item) = app.tasks.iter_mut().find(|t| t.task.id == id) {
-                    item.live_subtask.clone_from(&line);
-                }
-                app.add_log(line);
-            }
-            RunnerEvent::TaskFinished {
-                id,
-                success,
-                duration,
-                error,
-            } => {
-                apply_task_finish(app, &id, success, duration, error);
-            }
-            RunnerEvent::AllFinished => {
-                app.state = AppState::Finished;
-                if let Some(start) = app.start_time {
-                    app.total_duration = Some(start.elapsed());
-                }
-            }
-        }
+        apply_runner_event(app, event);
     }
 }
 
@@ -232,6 +241,14 @@ fn apply_task_finish(
     }
 }
 
+fn abort_if_running(app: &App, ctx: &mut RunContext) {
+    if app.state == AppState::Running {
+        if let Some(h) = ctx.handle.take() {
+            h.abort();
+        }
+    }
+}
+
 fn handle_key_input(app: &mut App, ctx: &mut RunContext, key: KeyEvent) -> Result<bool> {
     if app.show_log_drawer {
         return Ok(handle_log_drawer_keys(app, key));
@@ -239,11 +256,7 @@ fn handle_key_input(app: &mut App, ctx: &mut RunContext, key: KeyEvent) -> Resul
 
     match key.code {
         KeyCode::Char('q') | KeyCode::Esc => {
-            if app.state == AppState::Running {
-                if let Some(h) = ctx.handle.take() {
-                    h.abort();
-                }
-            }
+            abort_if_running(app, ctx);
             return Ok(true);
         }
         KeyCode::Char('l') => {

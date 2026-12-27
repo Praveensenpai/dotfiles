@@ -214,7 +214,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn get_tasks () -> Vec < Task >
   ```
 
-### `src/domain/media_tasks.rs` (Role: domain, Lines: 70)
+### `src/domain/media_tasks.rs` (Role: domain, Lines: 62)
 - **Responsibility**: Core domain logic in src/domain/media_tasks.rs
 - **Imports**: use crate :: domain :: task :: { Task , TaskCategory } 
 - **Public Functions & Signatures**:
@@ -319,7 +319,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 - **Responsibility**: Core infra logic in src/infra.rs
 - **Imports**: pub use runner :: { ProcessRunner , RunnerEvent } 
 
-### `src/main.rs` (Role: general, Lines: 324)
+### `src/main.rs` (Role: general, Lines: 337)
 - **Responsibility**: Core general logic in src/main.rs
 - **Imports**: use std :: io :: { self , stdout } , use std :: sync :: atomic :: { AtomicBool , Ordering } , use std :: sync :: Arc , use std :: time :: { Duration , Instant } , use anyhow :: Result , use clap :: Parser , use crossterm :: event :: { self , Event , KeyCode , KeyEvent , KeyEventKind , KeyModifiers } , use crossterm :: terminal :: { disable_raw_mode , enable_raw_mode , EnterAlternateScreen , LeaveAlternateScreen , } , use crossterm :: ExecutableCommand , use ratatui :: backend :: CrosstermBackend , use ratatui :: Terminal , use tokio :: sync :: mpsc , use app :: { App , AppState , TaskStatus } , use cli :: Cli , use domain :: Task , use infra :: { ProcessRunner , RunnerEvent } 
 
@@ -340,7 +340,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn render (frame : & mut Frame , area : Rect , logs : & [String] , scroll : usize)
   ```
 
-### `src/ui/running_view.rs` (Role: tui, Lines: 246)
+### `src/ui/running_view.rs` (Role: tui, Lines: 247)
 - **Responsibility**: Core tui logic in src/ui/running_view.rs
 - **Imports**: use ratatui :: layout :: { Alignment , Rect } , use ratatui :: style :: { Color , Modifier , Style } , use ratatui :: text :: { Line , Span } , use ratatui :: widgets :: { Block , BorderType , Borders , Gauge , List , ListItem , Paragraph , Scrollbar , ScrollbarOrientation , ScrollbarState , } , use ratatui :: Frame , use crate :: app :: { App , AppState , TaskItem , TaskStatus } , use crate :: ui :: theme :: Theme 
 - **Public Functions & Signatures**:
@@ -350,7 +350,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn render_footer (frame : & mut Frame , area : Rect , app : & App)
   ```
 
-### `src/ui/selection_view.rs` (Role: tui, Lines: 272)
+### `src/ui/selection_view.rs` (Role: tui, Lines: 238)
 - **Responsibility**: Core tui logic in src/ui/selection_view.rs
 - **Imports**: use ratatui :: layout :: { Alignment , Constraint , Direction , Layout , Rect } , use ratatui :: style :: { Modifier , Style } , use ratatui :: text :: { Line , Span } , use ratatui :: widgets :: { Block , BorderType , Borders , List , ListItem , Paragraph , Scrollbar , ScrollbarOrientation , ScrollbarState , } , use ratatui :: Frame , use crate :: app :: { App , TaskItem } , use crate :: ui :: theme :: Theme 
 - **Public Functions & Signatures**:
@@ -384,9 +384,10 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 3. **Persistence / I/O**: Domain logic calls infra for disk/terminal I/O.
 4. **Exit**: Graceful termination with standard exit codes.
 
-## 5. Verification Commands
+## 5. Build, Test & Lint Gates (Not Runtime Verification)
 ```bash
 cargo build --release --target x86_64-unknown-linux-gnu
 cargo test --all-targets
 cargo clippy --all-targets -- -D warnings && cargo fmt --check
+# Gates only; verify changed behavior by running the app/binary/UI.
 ```

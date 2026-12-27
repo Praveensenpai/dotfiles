@@ -34,16 +34,16 @@ fn install_wallpapers() -> Result<()> {
         std::fs::create_dir_all(&state_dir)?;
     }
 
-    if let Ok(entries) = std::fs::read_dir(wallpapers_src) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_file() {
-                if let Some(file_name) = path.file_name() {
-                    let _ = std::fs::copy(&path, target_dir.join(file_name));
-                    let _ = std::fs::copy(&path, state_dir.join(file_name));
-                }
-            }
-        }
+    let Ok(entries) = std::fs::read_dir(wallpapers_src) else {
+        return Ok(());
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(file_name) = path.is_file().then(|| path.file_name()).flatten() else {
+            continue;
+        };
+        let _ = std::fs::copy(&path, target_dir.join(file_name));
+        let _ = std::fs::copy(&path, state_dir.join(file_name));
     }
     Ok(())
 }

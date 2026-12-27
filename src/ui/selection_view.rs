@@ -122,6 +122,18 @@ fn format_selection_item(item: &TaskItem, is_cursor: bool) -> ListItem<'_> {
     ListItem::new(line)
 }
 
+fn detail_line(label: &'static str, value: &'static str, style: Style) -> Line<'static> {
+    Line::from(vec![
+        Span::styled(
+            label,
+            Style::default()
+                .fg(Theme::SKY_BLUE)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(value, style),
+    ])
+}
+
 fn render_detail_panel(frame: &mut Frame, area: Rect, app: &App) {
     let block = Block::default()
         .title(" Task Details ")
@@ -135,53 +147,31 @@ fn render_detail_panel(frame: &mut Frame, area: Rect, app: &App) {
         return;
     };
 
-    let status_span = if item.selected {
-        Span::styled(
-            "Will be executed ✨",
-            Style::default().fg(Theme::SOFT_GREEN),
-        )
+    let (status_label, status_color) = if item.selected {
+        ("Will be executed ✨", Theme::SOFT_GREEN)
     } else {
-        Span::styled("Skipped ⏭", Style::default().fg(Theme::TEXT_MUTED))
+        ("Skipped ⏭", Theme::TEXT_MUTED)
     };
-
     let text = vec![
-        Line::from(vec![
-            Span::styled(
-                "Name: ",
-                Style::default()
-                    .fg(Theme::SKY_BLUE)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(
-                item.task.name,
-                Style::default()
-                    .fg(Theme::SAKURA_PINK)
-                    .add_modifier(Modifier::BOLD),
-            ),
-        ]),
+        detail_line(
+            "Name: ",
+            item.task.name,
+            Style::default()
+                .fg(Theme::SAKURA_PINK)
+                .add_modifier(Modifier::BOLD),
+        ),
         Line::from(""),
-        Line::from(vec![
-            Span::styled(
-                "Category: ",
-                Style::default()
-                    .fg(Theme::SKY_BLUE)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(
-                item.task.category.label(),
-                Style::default().fg(Theme::PASTEL_YELLOW),
-            ),
-        ]),
+        detail_line(
+            "Category: ",
+            item.task.category.label(),
+            Style::default().fg(Theme::PASTEL_YELLOW),
+        ),
         Line::from(""),
-        Line::from(vec![
-            Span::styled(
-                "Task ID: ",
-                Style::default()
-                    .fg(Theme::SKY_BLUE)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(item.task.id, Style::default().fg(Theme::LAVENDER)),
-        ]),
+        detail_line(
+            "Task ID: ",
+            item.task.id,
+            Style::default().fg(Theme::LAVENDER),
+        ),
         Line::from(""),
         Line::from(Span::styled(
             "Description:",
@@ -194,68 +184,44 @@ fn render_detail_panel(frame: &mut Frame, area: Rect, app: &App) {
             Style::default().fg(Theme::TEXT_PRIMARY),
         )),
         Line::from(""),
-        Line::from(vec![
-            Span::styled(
-                "Status: ",
-                Style::default()
-                    .fg(Theme::SKY_BLUE)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            status_span,
-        ]),
+        detail_line("Status: ", status_label, Style::default().fg(status_color)),
     ];
 
     frame.render_widget(Paragraph::new(text).block(block), area);
 }
 
+fn key_pair(
+    key: &'static str,
+    key_color: ratatui::style::Color,
+    label: &'static str,
+) -> [Span<'static>; 2] {
+    [
+        Span::styled(
+            key,
+            Style::default().fg(key_color).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(label, Style::default().fg(Theme::TEXT_PRIMARY)),
+    ]
+}
+
 /// Renders the footer guide for the selection screen.
 pub fn render_footer(frame: &mut Frame, area: Rect) {
-    let footer_text = Line::from(vec![
-        Span::styled(
-            " [Space] ",
-            Style::default()
-                .fg(Theme::PASTEL_YELLOW)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("Toggle", Style::default().fg(Theme::TEXT_PRIMARY)),
-        Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-        Span::styled(
-            "[a] ",
-            Style::default()
-                .fg(Theme::PASTEL_YELLOW)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("All/None", Style::default().fg(Theme::TEXT_PRIMARY)),
-        Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-        Span::styled(
-            "[Tab] ",
-            Style::default()
-                .fg(Theme::PASTEL_YELLOW)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("Category", Style::default().fg(Theme::TEXT_PRIMARY)),
-        Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-        Span::styled(
-            "[Enter] ",
-            Style::default()
-                .fg(Theme::SOFT_GREEN)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(
-            "Start Setup",
-            Style::default()
-                .fg(Theme::SOFT_GREEN)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-        Span::styled(
-            "[q] ",
-            Style::default()
-                .fg(Theme::ROSE_PINK)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("Quit", Style::default().fg(Theme::TEXT_PRIMARY)),
-    ]);
+    let sep = || Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED));
+    let mut spans = Vec::new();
+    spans.extend(key_pair(" [Space] ", Theme::PASTEL_YELLOW, "Toggle"));
+    spans.push(sep());
+    spans.extend(key_pair("[a] ", Theme::PASTEL_YELLOW, "All/None"));
+    spans.push(sep());
+    spans.extend(key_pair("[Tab] ", Theme::PASTEL_YELLOW, "Category"));
+    spans.push(sep());
+    spans.push(Span::styled(
+        "[Enter] Start Setup",
+        Style::default()
+            .fg(Theme::SOFT_GREEN)
+            .add_modifier(Modifier::BOLD),
+    ));
+    spans.push(sep());
+    spans.extend(key_pair("[q] ", Theme::ROSE_PINK, "Quit"));
 
     let block = Block::default()
         .borders(Borders::ALL)
@@ -264,7 +230,7 @@ pub fn render_footer(frame: &mut Frame, area: Rect) {
         .style(Style::default().bg(Theme::BG_OVERLAY));
 
     frame.render_widget(
-        Paragraph::new(footer_text)
+        Paragraph::new(Line::from(spans))
             .alignment(Alignment::Center)
             .block(block),
         area,

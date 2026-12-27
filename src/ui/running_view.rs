@@ -95,139 +95,140 @@ fn find_active_index(items: &[&TaskItem]) -> usize {
         })
 }
 
+fn format_active_item<'a>(
+    item: &'a TaskItem,
+    spinner: &'a str,
+    started_at: std::time::Instant,
+) -> ListItem<'a> {
+    let elapsed = format!(" ({:.1}s)", started_at.elapsed().as_secs_f32());
+    let pink_bold = Style::default()
+        .fg(Theme::SAKURA_PINK)
+        .add_modifier(Modifier::BOLD);
+    let h = Line::from(vec![
+        Span::styled(format!("  {spinner} ▶ "), pink_bold),
+        Span::styled(item.task.name, pink_bold),
+        Span::styled(elapsed, Style::default().fg(Theme::TEXT_MUTED)),
+    ]);
+    let sub = if item.live_subtask.is_empty() {
+        "Executing..."
+    } else {
+        item.live_subtask.as_str()
+    };
+    let s = Line::from(vec![
+        Span::styled("        ↳ ", Style::default().fg(Theme::LAVENDER)),
+        Span::styled(
+            sub,
+            Style::default()
+                .fg(Theme::SKY_BLUE)
+                .add_modifier(Modifier::ITALIC),
+        ),
+    ]);
+    ListItem::new(vec![h, s])
+}
+
+fn format_failed_item<'a>(
+    item: &'a TaskItem,
+    error: &str,
+    duration: std::time::Duration,
+) -> ListItem<'a> {
+    let rose_bold = Style::default()
+        .fg(Theme::ROSE_PINK)
+        .add_modifier(Modifier::BOLD);
+    ListItem::new(Line::from(vec![
+        Span::styled("  ✖ ", rose_bold),
+        Span::styled(item.task.name, rose_bold),
+        Span::styled(
+            format!(" ({:.1}s) - {error}", duration.as_secs_f32()),
+            Style::default().fg(Theme::ROSE_PINK),
+        ),
+    ]))
+}
+
 fn format_running_item<'a>(item: &'a TaskItem, spinner: &'a str) -> ListItem<'a> {
     match &item.status {
-        TaskStatus::Pending => {
-            let line = Line::from(vec![
-                Span::styled("  · ", Style::default().fg(Theme::TEXT_MUTED)),
-                Span::styled(item.task.name, Style::default().fg(Theme::TEXT_MUTED)),
-            ]);
-            ListItem::new(line)
-        }
-        TaskStatus::Running { started_at } => {
-            let elapsed = format!(" ({:.1}s)", started_at.elapsed().as_secs_f32());
-            let h = Line::from(vec![
-                Span::styled(
-                    format!("  {spinner} ▶ "),
-                    Style::default()
-                        .fg(Theme::SAKURA_PINK)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(
-                    item.task.name,
-                    Style::default()
-                        .fg(Theme::SAKURA_PINK)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(elapsed, Style::default().fg(Theme::TEXT_MUTED)),
-            ]);
-            let sub = if item.live_subtask.is_empty() {
-                "Executing..."
-            } else {
-                item.live_subtask.as_str()
-            };
-            let s = Line::from(vec![
-                Span::styled("        ↳ ", Style::default().fg(Theme::LAVENDER)),
-                Span::styled(
-                    sub,
-                    Style::default()
-                        .fg(Theme::SKY_BLUE)
-                        .add_modifier(Modifier::ITALIC),
-                ),
-            ]);
-            ListItem::new(vec![h, s])
-        }
-        TaskStatus::Success { duration } => {
-            let line = Line::from(vec![
-                Span::styled(
-                    "  ✔ ",
-                    Style::default()
-                        .fg(Theme::SOFT_GREEN)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(item.task.name, Style::default().fg(Theme::TEXT_PRIMARY)),
-                Span::styled(
-                    format!(" ({:.1}s)", duration.as_secs_f32()),
-                    Style::default().fg(Theme::TEXT_MUTED),
-                ),
-            ]);
-            ListItem::new(line)
-        }
-        TaskStatus::Failed { error, duration } => {
-            let line = Line::from(vec![
-                Span::styled(
-                    "  ✖ ",
-                    Style::default()
-                        .fg(Theme::ROSE_PINK)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(
-                    item.task.name,
-                    Style::default()
-                        .fg(Theme::ROSE_PINK)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(
-                    format!(" ({:.1}s) - {error}", duration.as_secs_f32()),
-                    Style::default().fg(Theme::ROSE_PINK),
-                ),
-            ]);
-            ListItem::new(line)
-        }
+        TaskStatus::Pending => ListItem::new(Line::from(vec![
+            Span::styled("  · ", Style::default().fg(Theme::TEXT_MUTED)),
+            Span::styled(item.task.name, Style::default().fg(Theme::TEXT_MUTED)),
+        ])),
+        TaskStatus::Running { started_at } => format_active_item(item, spinner, *started_at),
+        TaskStatus::Success { duration } => ListItem::new(Line::from(vec![
+            Span::styled(
+                "  ✔ ",
+                Style::default()
+                    .fg(Theme::SOFT_GREEN)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(item.task.name, Style::default().fg(Theme::TEXT_PRIMARY)),
+            Span::styled(
+                format!(" ({:.1}s)", duration.as_secs_f32()),
+                Style::default().fg(Theme::TEXT_MUTED),
+            ),
+        ])),
+        TaskStatus::Failed { error, duration } => format_failed_item(item, error, *duration),
     }
+}
+
+fn footer_running_line() -> Line<'static> {
+    let sep = Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED));
+    Line::from(vec![
+        Span::styled(
+            " [l] ",
+            Style::default()
+                .fg(Theme::PASTEL_YELLOW)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled("Live Log Drawer", Style::default().fg(Theme::TEXT_PRIMARY)),
+        sep.clone(),
+        Span::styled(
+            "[q] ",
+            Style::default()
+                .fg(Theme::ROSE_PINK)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled("Cancel Setup", Style::default().fg(Theme::TEXT_PRIMARY)),
+        sep,
+        Span::styled(
+            "Logs saved to ~/.local/state/omarchy-dotfiles/install.log",
+            Style::default()
+                .fg(Theme::TEXT_MUTED)
+                .add_modifier(Modifier::ITALIC),
+        ),
+    ])
+}
+
+fn footer_finished_line() -> Line<'static> {
+    let sep = Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED));
+    Line::from(vec![
+        Span::styled(
+            " All Selected Dotfiles Installed! ",
+            Style::default()
+                .fg(Theme::SOFT_GREEN)
+                .add_modifier(Modifier::BOLD),
+        ),
+        sep.clone(),
+        Span::styled(
+            "[l] ",
+            Style::default()
+                .fg(Theme::PASTEL_YELLOW)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled("Inspect Full Log", Style::default().fg(Theme::TEXT_PRIMARY)),
+        sep,
+        Span::styled(
+            "[Enter / q] ",
+            Style::default()
+                .fg(Theme::SKY_BLUE)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled("Exit", Style::default().fg(Theme::TEXT_PRIMARY)),
+    ])
 }
 
 /// Renders the footer guide during and after execution.
 pub fn render_footer(frame: &mut Frame, area: Rect, app: &App) {
     let footer_text = match app.state {
-        AppState::Running => Line::from(vec![
-            Span::styled(
-                " [l] ",
-                Style::default()
-                    .fg(Theme::PASTEL_YELLOW)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled("Live Log Drawer", Style::default().fg(Theme::TEXT_PRIMARY)),
-            Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-            Span::styled(
-                "[q] ",
-                Style::default()
-                    .fg(Theme::ROSE_PINK)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled("Cancel Setup", Style::default().fg(Theme::TEXT_PRIMARY)),
-            Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-            Span::styled(
-                "Logs saved to ~/.local/state/omarchy-dotfiles/install.log",
-                Style::default()
-                    .fg(Theme::TEXT_MUTED)
-                    .add_modifier(Modifier::ITALIC),
-            ),
-        ]),
-        AppState::Finished => Line::from(vec![
-            Span::styled(
-                " 🎉 All Selected Dotfiles Installed! ",
-                Style::default()
-                    .fg(Theme::SOFT_GREEN)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-            Span::styled(
-                "[l] ",
-                Style::default()
-                    .fg(Theme::PASTEL_YELLOW)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled("Inspect Full Log", Style::default().fg(Theme::TEXT_PRIMARY)),
-            Span::styled(" │ ", Style::default().fg(Theme::TEXT_MUTED)),
-            Span::styled(
-                "[Enter / q] ",
-                Style::default()
-                    .fg(Theme::SKY_BLUE)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled("Exit", Style::default().fg(Theme::TEXT_PRIMARY)),
-        ]),
+        AppState::Running => footer_running_line(),
+        AppState::Finished => footer_finished_line(),
         AppState::Selecting => Line::from(""),
     };
 
