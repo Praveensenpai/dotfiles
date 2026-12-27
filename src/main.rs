@@ -32,8 +32,17 @@ struct RunContext {
     dry_run: bool,
 }
 
+mod self_update;
+
 #[tokio::main]
 async fn main() -> Result<()> {
+    let raw_args: Vec<String> = std::env::args().collect();
+    if raw_args.get(1).is_some_and(|a| a == "update") {
+        let yes = raw_args.iter().skip(2).any(|a| a == "-y" || a == "--yes");
+        self_update::run_update_cli(yes).map_err(|e| anyhow::anyhow!(e))?;
+        return Ok(());
+    }
+    let update_rx = self_update::spawn_background_check();
     let args = Cli::parse();
     if args.list {
         cli::print_task_list();
@@ -44,15 +53,7 @@ async fn main() -> Result<()> {
         return run_single_task(task_id, args.dry_run).await;
     }
 
-    let sudo_running = if args.dry_run {
-        println!("\x1b[1;33m[dry-run] Skipping sudo authentication\x1b[0m");
-        None
-    } else {
-        infra::sudo::warmup()?;
-        let flag = Arc::new(AtomicBool::new(true));
-        infra::sudo::spawn_keepalive(flag.clone());
-        Some(flag)
-    };
+    let sudo_running = setup_sudo(args.dry_run)?;
 
     let mut app = App::new();
     let (tx, rx) = mpsc::channel::<RunnerEvent>(100);
@@ -85,8 +86,20 @@ async fn main() -> Result<()> {
         println!("\n🌸 \x1b[1;32mOmarchy Dotfiles setup finished successfully!\x1b[0m ✨");
         println!("📜 Logs saved to: \x1b[36m~/.local/state/omarchy-dotfiles/install.log\x1b[0m\n");
     }
+    self_update::report_if_ready(update_rx);
 
     Ok(())
+}
+
+fn setup_sudo(dry_run: bool) -> Result<Option<Arc<AtomicBool>>> {
+    if dry_run {
+        println!("\x1b[1;33m[dry-run] Skipping sudo authentication\x1b[0m");
+        return Ok(None);
+    }
+    infra::sudo::warmup()?;
+    let flag = Arc::new(AtomicBool::new(true));
+    infra::sudo::spawn_keepalive(flag.clone());
+    Ok(Some(flag))
 }
 
 fn start_execution(app: &mut App, ctx: &mut RunContext) -> Result<()> {
