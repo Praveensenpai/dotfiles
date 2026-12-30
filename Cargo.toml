@@ -1,6 +1,6 @@
 [package]
 name = "omarchy-dotfiles"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 authors = ["Praveen Senpai <pvnt20@gmail.com>"]
 description = "🌸 Cute, clean, and minimal installer & TUI manager for Omarchy Dotfiles"
@@ -10,6 +10,7 @@ name = "omarchy-dotfiles"
 path = "src/main.rs"
 
 [dependencies]
+koushin = { git = "https://github.com/Praveensenpai/koushin.git", tag = "v0.1.0" }
 ratatui = "0.29"
 crossterm = "0.28"
 tokio = { version = "1.42", features = ["full"] }

@@ -32,17 +32,25 @@ struct RunContext {
     dry_run: bool,
 }
 
-mod self_update;
+const UPDATE: koushin::UpdateConfig = koushin::UpdateConfig::new(
+    "Praveensenpai/dotfiles",
+    "omarchy-dotfiles",
+    env!("CARGO_PKG_VERSION"),
+    "DOTFILES_NO_UPDATE_CHECK",
+)
+.with_preferred_asset(koushin::PreferredAsset::linux_x86_64(
+    "omarchy-dotfiles-x86_64-linux.tar.gz",
+));
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let raw_args: Vec<String> = std::env::args().collect();
     if raw_args.get(1).is_some_and(|a| a == "update") {
         let yes = raw_args.iter().skip(2).any(|a| a == "-y" || a == "--yes");
-        self_update::run_update_cli(yes).map_err(|e| anyhow::anyhow!(e))?;
+        koushin::run_update_cli(&UPDATE, yes).map_err(|e| anyhow::anyhow!(e))?;
         return Ok(());
     }
-    let update_rx = self_update::spawn_background_check();
+    let update_rx = koushin::spawn_background_check(&UPDATE);
     let args = Cli::parse();
     if args.list {
         cli::print_task_list();
@@ -86,7 +94,7 @@ async fn main() -> Result<()> {
         println!("\n🌸 \x1b[1;32mOmarchy Dotfiles setup finished successfully!\x1b[0m ✨");
         println!("📜 Logs saved to: \x1b[36m~/.local/state/omarchy-dotfiles/install.log\x1b[0m\n");
     }
-    self_update::report_if_ready(update_rx);
+    koushin::report_if_ready(&UPDATE, update_rx);
 
     Ok(())
 }
