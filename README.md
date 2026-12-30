@@ -1,9 +1,9 @@
 <div align="center">
   <img src="https://i.pinimg.com/originals/a0/6d/46/a06d460e5ff30e20ec42ea4ba127b140.gif" alt="Aesthetic Anime Banner" width="600"/>
 
-  # 🌸 dotfiles ✨
+  #  dotfiles
 
-  *My personal collection of cute, clean, and minimal configurations for an Arch-based (Omarchy) system.* 🎀
+  *My personal collection of cute, clean, and minimal configurations for an Arch-based (Omarchy) system.*
 
   <br>
 
@@ -15,14 +15,14 @@
 
   <br>
 
-  [🪄 Quick Install](#-the-one-liner-magic) • [🍡 Structure](#---structure---) • [🎀 Tasks (47)](#---native-installation-tasks---) • [🛠️ Custom Tools](#---custom-cli-tools--features---) • [⚡ Terminal Utilities](#---enhanced-shell--terminal-utilities---)
+  [Quick Install](#-the-one-liner-magic) • [Structure](#---structure---) • [Tasks (47)](#---native-installation-tasks---) • [Custom Tools](#---custom-cli-tools--features---) • [Terminal Utilities](#---enhanced-shell--terminal-utilities---)
 </div>
 
 ---
 
 <br>
 
-## 🍡 ⁺ . ⊹ Structure . ⁺ ☁️
+## ⁺ . ⊹ Structure . ⁺
 
 Here's a peek into how the modern Rust codebase is organized!
 
@@ -77,11 +77,11 @@ dotfiles/
 
 <br>
 
-## ✨ ⁺ . ⊹ Quick Start . ⁺ 🍓
+## ⁺ . ⊹ Quick Start . ⁺
 
-Ready to make things pretty with just one command? 🚀
+Ready to make things pretty with just one command?
 
-### 🪄 The One-Liner Magic
+### The One-Liner Magic
 
 Paste this into your terminal to download and run the standalone Rust installer:
 
@@ -91,7 +91,7 @@ curl -LsSf -H 'Cache-Control: no-cache' https://raw.githubusercontent.com/Pravee
 
 <br>
 
-### 💌 Manual Build & Run
+### Manual Build & Run
 
 If you prefer building and running from source:
 
@@ -116,7 +116,7 @@ Or use CLI flags:
 
 <br>
 
-### 🧹 Standalone Interactive System Cleanup
+### Standalone Interactive System Cleanup
 
 Run the interactive system cleanup directly via [`Praveensenpai/arch-cleaner`](https://github.com/Praveensenpai/arch-cleaner):
 
@@ -126,7 +126,7 @@ curl -LsSf -H 'Cache-Control: no-cache' https://raw.githubusercontent.com/Pravee
 
 <br>
 
-## 🎀 ⁺ . ⊹ Native Installation Tasks . ⁺ 🌸
+## ⁺ . ⊹ Native Installation Tasks . ⁺
 
 All 48 tasks are written in 100% native Rust logic with automated logging to `install.log` and live terminal drawer inspection:
 
@@ -181,39 +181,39 @@ All 48 tasks are written in 100% native Rust logic with automated logging to `in
 
 <br>
 
-## 🛠️ ⁺ . ⊹ Custom CLI Tools & Features . ⁺ ✨
+## ⁺ . ⊹ Custom CLI Tools & Features . ⁺
 
 Here are special standalone tools included in this repository to enhance your terminal workflow:
 
 | Tool | Command | Description |
 | :--- | :--- | :--- |
-| 🔋 **Battery Limiter** | Polkit GUI / sysfs | Persistent battery charge limiter service with Quickshell slider and privileged polkit write authorization. |
-| 🎵 **ototune** | `ototune` | Minimal aesthetic Rust TUI MPD player tailored for audio immersion & daily playback. |
-| 🚀 **Antigravity Manager** | `agym` | Unified CLI tool combining session picker (`agym`), account switcher (`agym accounts`), and quota stats (`agym stats`). |
-| ⏱️ **System Activity Chronicle** | `sys-chronicle` | System activity, power state, & resource load logger with AI markdown exporter & Ratatui TUI (`Praveensenpai/sys-chronicle`). |
-| 🧹 **System Cleaner** | `arch-cleaner` | Interactive Arch Linux package cache, systemd journal log, and trash cleanup utility (`Praveensenpai/arch-cleaner`). |
-| 🎧 **otopod** | `otopod` | Anime audio condenser tool for language immersion ([`Praveensenpai/otopod`](https://github.com/Praveensenpai/otopod)). |
-| ⛩️ **subsink** | `subsink` | Automatic Japanese anime subtitle synchronizer ([`Praveensenpai/subsink`](https://github.com/Praveensenpai/subsink)). |
-| 🌸 **kotonoha** | `kotonoha` | Blazing-fast CLI Japanese $i+1$ sentence miner ([`Praveensenpai/kotonoha`](https://github.com/Praveensenpai/kotonoha)). |
+|  **Battery Limiter**| Polkit GUI / sysfs | Persistent battery charge limiter service with Quickshell slider and privileged polkit write authorization. |
+|  **ototune**| `ototune` | Minimal aesthetic Rust TUI MPD player tailored for audio immersion & daily playback. |
+|  **Antigravity Manager**| `agym` | Unified CLI tool combining session picker (`agym`), account switcher (`agym accounts`), and quota stats (`agym stats`). |
+|  **System Activity Chronicle**| `sys-chronicle` | System activity, power state, & resource load logger with AI markdown exporter & Ratatui TUI (`Praveensenpai/sys-chronicle`). |
+|  **System Cleaner**| `arch-cleaner` | Interactive Arch Linux package cache, systemd journal log, and trash cleanup utility (`Praveensenpai/arch-cleaner`). |
+|  **otopod**| `otopod` | Anime audio condenser tool for language immersion ([`Praveensenpai/otopod`](https://github.com/Praveensenpai/otopod)). |
+|  **subsink**| `subsink` | Automatic Japanese anime subtitle synchronizer ([`Praveensenpai/subsink`](https://github.com/Praveensenpai/subsink)). |
+|  **kotonoha**| `kotonoha` | Blazing-fast CLI Japanese $i+1$ sentence miner ([`Praveensenpai/kotonoha`](https://github.com/Praveensenpai/kotonoha)). |
 
 <br>
 
-## ⚡ ⁺ . ⊹ Enhanced Shell & Terminal Utilities . ⁺ 🌸
+## ⁺ . ⊹ Enhanced Shell & Terminal Utilities . ⁺
 
 Modern CLI enhancements integrated into your shell environment:
 
 | Tool | Feature | Description |
 | :--- | :--- | :--- |
-| 🎨 **`ble.sh`** | Bash Line Editor | Live syntax highlighting (green/red) and auto-suggestions (gray text) in Bash. |
-| 🚀 **`zoxide`** | Smart Navigation | `z <folder>` jumps instantly to your most visited directories without full paths. |
-| 📂 **`eza`** | Modern `ls` | Color-coded directory listings with file type icons and group-first layout. |
-| 📄 **`bat`** | Modern `cat` | Syntax-highlighted file viewing with automatic line numbers & paging. |
-| 🔍 **`fzf`** | Fuzzy Search | Interactive fuzzy history search (`Ctrl+R`) and file selection (`Ctrl+T`). |
-| 🗑️ **`toss`** | Safe Deletion | FreeDesktop Rust TUI trash manager ([`Praveensenpai/toss-rs`](https://github.com/Praveensenpai/toss-rs)). |
-| 📊 **`vnstat`** | Traffic Monitor | Background daemon logging hourly, daily, and monthly network bandwidth usage. |
+|  **`ble.sh`**| Bash Line Editor | Live syntax highlighting (green/red) and auto-suggestions (gray text) in Bash. |
+|  **`zoxide`**| Smart Navigation | `z <folder>` jumps instantly to your most visited directories without full paths. |
+|  **`eza`**| Modern `ls` | Color-coded directory listings with file type icons and group-first layout. |
+|  **`bat`**| Modern `cat` | Syntax-highlighted file viewing with automatic line numbers & paging. |
+|  **`fzf`**| Fuzzy Search | Interactive fuzzy history search (`Ctrl+R`) and file selection (`Ctrl+T`). |
+|  **`toss`**| Safe Deletion | FreeDesktop Rust TUI trash manager ([`Praveensenpai/toss-rs`](https://github.com/Praveensenpai/toss-rs)). |
+|  **`vnstat`**| Traffic Monitor | Background daemon logging hourly, daily, and monthly network bandwidth usage. |
 
 <br>
 
 <div align="center">
-  Made with 💖 by Praveen
+  Made with  by Praveen
 </div>
