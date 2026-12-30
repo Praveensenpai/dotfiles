@@ -3,9 +3,17 @@ name: Rust CI & Release
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'assets/**'
+      - 'LICENSE'
     tags: ["v*"]
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'assets/**'
+      - 'LICENSE'
   workflow_dispatch:
 
 permissions:
@@ -18,6 +26,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install mold linker
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mold
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
