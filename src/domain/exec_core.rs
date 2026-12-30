@@ -134,20 +134,6 @@ async fn setup_git_config(tx: &mpsc::Sender<RunnerEvent>) -> Result<()> {
         tx,
         "setup_git_config",
     )
-    .await?;
-    cmd::run(
-        "git",
-        &["config", "--global", "user.name", "Praveen Senpai"],
-        tx,
-        "setup_git_config",
-    )
-    .await?;
-    cmd::run(
-        "git",
-        &["config", "--global", "user.email", "pvnt20@gmail.com"],
-        tx,
-        "setup_git_config",
-    )
     .await
 }
 
@@ -201,4 +187,46 @@ async fn setup_zoxide(tx: &mpsc::Sender<RunnerEvent>) -> Result<()> {
     let bashrc = home_dir().join(".bashrc");
     fs_util::ensure_line(&bashrc, "eval \"$(zoxide init bash)\"")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn setup_git_config_leaves_user_identity_untouched() -> Result<()> {
+        let cfg = std::env::temp_dir().join(format!("dotfiles-gitcfg-{}", std::process::id()));
+        let _ = std::fs::remove_file(&cfg);
+        std::fs::write(&cfg, "")?;
+        let prev = std::env::var_os("GIT_CONFIG_GLOBAL");
+        std::env::set_var("GIT_CONFIG_GLOBAL", &cfg);
+
+        let (tx, _rx) = mpsc::channel(16);
+        let unset_res = setup_git_config(&tx).await;
+        let unset_contents = std::fs::read_to_string(&cfg)?;
+
+        std::fs::write(
+            &cfg,
+            "[user]\n\tname = Custom User\n\temail = custom@example.com\n",
+        )?;
+        let preset_res = setup_git_config(&tx).await;
+        let preset_contents = std::fs::read_to_string(&cfg)?;
+
+        if let Some(val) = prev {
+            std::env::set_var("GIT_CONFIG_GLOBAL", val);
+        } else {
+            std::env::remove_var("GIT_CONFIG_GLOBAL");
+        }
+        let _ = std::fs::remove_file(&cfg);
+
+        unset_res?;
+        preset_res?;
+        assert!(unset_contents.contains("defaultBranch = main"));
+        assert!(!unset_contents.contains("name ="));
+        assert!(!unset_contents.contains("email ="));
+        assert!(preset_contents.contains("defaultBranch = main"));
+        assert!(preset_contents.contains("name = Custom User"));
+        assert!(preset_contents.contains("email = custom@example.com"));
+        Ok(())
+    }
 }

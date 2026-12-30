@@ -98,7 +98,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn execute (tx : & mpsc :: Sender < RunnerEvent >) -> Result < () >
   ```
 
-### `src/domain/exec_core.rs` (Role: domain, Lines: 204)
+### `src/domain/exec_core.rs` (Role: domain, Lines: 232)
 - **Responsibility**: Core domain logic in src/domain/exec_core.rs
 - **Imports**: use anyhow :: Result , use tokio :: sync :: mpsc , use crate :: infra :: cmd , use crate :: infra :: env_util :: { home_dir , user_name } , use crate :: infra :: fs_util , use crate :: infra :: runner :: RunnerEvent 
 - **Public Functions & Signatures**:

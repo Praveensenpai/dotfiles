@@ -142,7 +142,7 @@ All 48 tasks are written in 100% native Rust logic with automated logging to `in
 | `setup_android_sdk` | Core | Configures Android development environment variables. |
 | `setup_docker` | Core | Configures `docker.service` / socket and adds user to docker group. |
 | `setup_editor` | Core | Sets `EDITOR=nvim` and `VISUAL=nvim` in shell configs. |
-| `setup_git_config` | Core | Sets global Git name/email defaults. |
+| `setup_git_config` | Core | Sets default branch (`init.defaultBranch = main`) without modifying Git user identity. |
 | `setup_github_ssh` | Core | Generates an Ed25519 SSH key, starts `ssh-agent`, and prints the key to register on GitHub. |
 | `remove_omarchy_preinstalls` | Desktop | Purges default bloatware via [`omarchy-debloat`](https://github.com/Praveensenpai/omarchy-debloat). |
 | `disable_bluetooth` | Desktop | Disables bluetooth auto-power on boot. |

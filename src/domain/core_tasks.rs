@@ -81,7 +81,7 @@ fn get_shell_tasks() -> Vec<Task> {
         Task {
             id: "setup_git_config",
             name: "Global Git Configuration",
-            description: "Configures user name, email, and default main branch",
+            description: "Sets default main branch without modifying user identity",
             category: TaskCategory::Core,
             default_selected: true,
         },
